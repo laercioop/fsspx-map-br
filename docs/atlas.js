@@ -234,7 +234,7 @@ function atualizarLigacoes() {
   for (const registro of visiveis) {
     for (const [origem, destino] of registro.ligacoes ?? []) {
       L.polyline([coordenadas(origem), coordenadas(destino)], {
-        color: '#4f675a',
+        color: '#4d4d4d',
         weight: 1.5,
         dashArray: '5 6',
         opacity: .84,
@@ -570,8 +570,8 @@ function atualizarNomesGeograficos() {
 
 async function carregarCartografia() {
   const resultados = await Promise.allSettled([
-    ['americas', { color: '#b4af90', fillColor: '#eae6cb' }, '<a href="https://www.naturalearthdata.com/">Natural Earth</a>'],
-    ['brasil', { color: '#aaa88a', fillColor: '#f4edcc' }, '<a href="https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais/15774-malhas.html">IBGE</a>'],
+    ['americas', { color: '#ababab', fillColor: '#efefef' }, '<a href="https://www.naturalearthdata.com/">Natural Earth</a>'],
+    ['brasil', { color: '#ababab', fillColor: '#fff' }, '<a href="https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais/15774-malhas.html">IBGE</a>'],
   ].map(async ([arquivo, estilo, credito]) => {
     const resposta = await fetch(`./assets/${arquivo}.geojson`);
     if (!resposta.ok) throw new Error(arquivo);
@@ -588,7 +588,7 @@ async function carregarCartografia() {
     L.geoJSON(geometrias, { style: { ...estilo, weight: .85, fillOpacity: 1, interactive: false } }).addTo(mapa);
     mapa.attributionControl.addAttribution(credito);
   }
-  const grade = { color: '#a6a481', weight: .7, opacity: .36, dashArray: '2 6', interactive: false };
+  const grade = { color: '#ababab', weight: .7, opacity: .36, dashArray: '2 6', interactive: false };
   for (let lat = -50; lat <= 20; lat += 10) {
     L.polyline([[lat, -90], [lat, -20]], grade).addTo(mapa);
   }

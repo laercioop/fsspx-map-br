@@ -7,6 +7,7 @@ O atlas acompanha os sacerdotes residentes nos priorados e casas da Fraternidade
 ## O que foi implementado
 
 - Mapa interativo em tela cheia, com o título e o zoom no canto superior esquerdo. A aba “Registros” abre uma lateral sobre o mapa com busca, filtros e o histórico da casa selecionada. A legenda abre acima da barra inferior.
+- Interface e cartografia em branco, preto e cinza, com os tons neutros do [site da FSSPX no Brasil](https://fsspx.com.br/).
 - Barra inferior com reprodução e retorno ao panorama. Ao expandir, aparecem a régua, as setas de navegação, os cartões clicáveis dos marcos e o botão “Fontes e método” no canto superior direito. A barra abre expandida no computador e recolhida no celular.
 - Busca por local, casa e sacerdote, sem distinção de acentos. A lateral permite combinar filtros por pessoa, tipo de registro e período. “Sem ano definido” reúne os registros com ano em aberto.
 - O recorte público tem 36 registros de 21 sacerdotes em quatro casas. Ele abrange os priorados de Santa Maria, São Paulo e Arraial Novo e a Casa Dom Vital, em Arujá, que os boletins registram como residência. As missões permanecem no caderno de pesquisa para outro recorte.
