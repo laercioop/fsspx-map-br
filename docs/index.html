@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Atlas histórico dos sacerdotes, priorados e missões da Fraternidade Sacerdotal São Pio X no Brasil.">
+  <meta name="theme-color" content="#172d2a">
+  <title>Trajetórias sacerdotais · FSSPX no Brasil</title>
+  <link rel="icon" href="./assets/atlas.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./assets/leaflet.css">
+  <link rel="stylesheet" href="./assets/MarkerCluster.css">
+  <link rel="stylesheet" href="./estilo.css">
+  <script defer src="./assets/leaflet.js"></script>
+  <script defer src="./assets/leaflet.markercluster.js"></script>
+  <script type="module" src="./atlas.js"></script>
+</head>
+<body>
+  <a class="pular" href="#cronologia">Ir à linha do tempo</a>
+  <header class="cabecalho">
+    <div class="largura cabecalho-conteudo">
+      <a class="marca" href="./">
+        <img src="./assets/atlas.svg" width="36" height="36" alt="">
+        <span>FSSPX no Brasil <small>Atlas histórico</small></span>
+      </a>
+      <button type="button" class="abrir-fontes" id="abrir-fontes">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-3-2-6-2.5-9-1v13c3-1.5 6-1 9 1 3-2 6-2.5 9-1V5c-3-1.5-6-1-9 1Zm0 0v13"/></svg>
+        Fontes e método
+      </button>
+    </div>
+  </header>
+
+  <main class="largura">
+    <section class="introducao" aria-labelledby="titulo">
+      <div>
+        <h1 id="titulo">Trajetórias sacerdotais</h1>
+        <p>Padres, priorados e missões da Fraternidade Sacerdotal São Pio X no Brasil.</p>
+      </div>
+      <p class="recorte"><span>Período principal</span><strong>1999 <b aria-hidden="true">—</b><span class="sr"> a </span> 2026</strong></p>
+    </section>
+
+    <section class="atlas" aria-label="Atlas histórico interativo">
+      <div class="filtros" role="group" aria-label="Filtrar registros">
+        <label class="busca">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></svg>
+          <span class="sr">Buscar local, sacerdote ou registro</span>
+          <input type="search" id="busca" placeholder="Buscar local ou sacerdote" autocomplete="off">
+        </label>
+        <label class="selecao">
+          <span class="sr">Filtrar por sacerdote</span>
+          <select id="padre"><option value="">Todos os sacerdotes</option></select>
+        </label>
+        <label class="selecao">
+          <span class="sr">Filtrar por tipo de registro</span>
+          <select id="tipo"><option value="">Todos os registros</option></select>
+        </label>
+        <button type="button" class="texto-botao limpar" id="limpar" hidden>Limpar filtros</button>
+      </div>
+
+      <div class="mapa-area">
+        <div id="mapa" role="region" aria-label="Mapa histórico do Brasil"></div>
+        <div class="mapa-controles" role="group" aria-label="Controles do mapa">
+          <button type="button" class="icone-botao" id="ampliar" aria-label="Ampliar mapa" title="Ampliar mapa">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>
+          </button>
+          <button type="button" class="icone-botao" id="reduzir" aria-label="Reduzir mapa" title="Reduzir mapa">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg>
+          </button>
+          <button type="button" class="icone-botao" id="reenquadrar" aria-label="Enquadrar o Brasil" title="Enquadrar o Brasil">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/><circle cx="12" cy="12" r="2"/></svg>
+          </button>
+        </div>
+        <p id="aviso-mapa" class="aviso-mapa" role="status" hidden></p>
+        <div class="legenda" aria-label="Legenda do mapa">
+          <span><i class="simbolo casa"></i> Casa ou priorado</span>
+          <span><i class="simbolo missao"></i> Missão</span>
+          <span><i class="simbolo atividade"></i> Outro registro</span>
+          <label><input type="checkbox" id="ligacoes" checked> <span>Mostrar ligações</span></label>
+        </div>
+      </div>
+
+      <aside class="painel" id="painel" aria-labelledby="titulo-painel">
+        <div class="painel-cabeca">
+          <div class="contexto">
+            <span id="periodo-painel">1999–2026</span>
+            <span id="contagem" role="status"></span>
+          </div>
+          <h2 id="titulo-painel" tabindex="-1">Marcos em destaque</h2>
+          <button type="button" id="voltar-locais" class="texto-botao" hidden>Voltar aos registros do período</button>
+        </div>
+        <div id="painel-rolagem" class="painel-rolagem">
+          <p id="vazio" class="vazio" hidden></p>
+          <ol id="resultados" class="resultados" aria-label="Registros históricos"></ol>
+        </div>
+        <button type="button" class="texto-botao todos-registros" id="todos-registros">Ver todos os registros</button>
+      </aside>
+
+      <section id="cronologia" class="cronologia" aria-labelledby="titulo-cronologia">
+        <div class="tempo-cabeca">
+          <h2 id="titulo-cronologia">Linha do tempo</h2>
+          <div class="tempo-modos">
+            <button type="button" id="sem-data" class="texto-botao" aria-pressed="false">Sem ano definido</button>
+            <button type="button" id="visao-geral" class="visao-geral" aria-pressed="true">Todo o período</button>
+          </div>
+        </div>
+        <div class="tempo-corpo">
+          <div class="reproducao" role="group" aria-label="Navegar pela linha do tempo">
+            <button type="button" class="icone-botao passo" id="anterior" aria-label="Ano anterior com registros" title="Ano anterior com registros">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
+            </button>
+            <button type="button" class="icone-botao tocar" id="reproduzir" aria-label="Reproduzir linha do tempo" title="Reproduzir linha do tempo">
+              <svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 11 7-11 7Z"/></svg>
+              <svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12m6-12v12"/></svg>
+            </button>
+            <button type="button" class="icone-botao passo" id="proximo" aria-label="Próximo ano com registros" title="Próximo ano com registros">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
+            </button>
+          </div>
+          <div class="regua">
+            <label class="sr" for="ano">Ano da linha do tempo</label>
+            <input type="range" id="ano" min="1999" max="2026" value="1999" step="1">
+            <div id="marcas-anos" class="marcas-anos" aria-hidden="true"></div>
+            <div id="rotulos-anos" class="rotulos-anos" aria-hidden="true"></div>
+          </div>
+          <output class="ano-valor" for="ano" id="ano-valor">1999–2026</output>
+        </div>
+      </section>
+      <noscript><p class="vazio">Ative o JavaScript para explorar o atlas ou consulte o <a href="https://github.com/laercioop/fsspx-map-br">caderno no GitHub</a>.</p></noscript>
+    </section>
+
+    <footer class="rodape">
+      <span>Levantamento histórico independente · Base em revisão</span>
+      <a href="https://github.com/laercioop/fsspx-map-br/blob/main/project.md">Documentação do projeto <span aria-hidden="true">↗</span></a>
+    </footer>
+  </main>
+
+  <dialog id="fontes" aria-labelledby="titulo-fontes">
+    <div class="dialog-cabeca">
+      <h2 id="titulo-fontes">Fontes e método</h2>
+      <form method="dialog">
+        <button class="icone-botao fechar" aria-label="Fechar fontes e método" autofocus>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+        </button>
+      </form>
+    </div>
+    <div class="dialog-corpo">
+      <p>O atlas acompanha registros históricos do apostolado entre 1999 e 2026 e inclui antecedentes. O núcleo provisório reúne 24 sacerdotes. Há também registros de colaboradores, associados e visitantes.</p>
+      <h3>Como ler o mapa</h3>
+      <ul>
+        <li>O recorte anual reúne os registros atribuídos ao ano. Pontos indicam localidades aproximadas. Endereços, horários de Missa e equipes atuais podem ser consultados no mapa oficial.</li>
+        <li>Equipes e missões são retratos da publicação citada. Uma missão indica responsabilidade apostólica. A residência aparece nos registros das casas.</li>
+        <li>As ligações tracejadas indicam relações documentadas entre localidades, com traçado esquemático. O menu “Sem ano definido” reúne registros com data em aberto e antecedentes sem ano preciso.</li>
+      </ul>
+      <h3>Acervos e cartografia</h3>
+      <ul class="links-fontes" id="links-fontes"></ul>
+      <a href="https://map.fsspx.org/">Mapa oficial da FSSPX</a>
+    </div>
+  </dialog>
+</body>
+</html>
