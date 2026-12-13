@@ -5,6 +5,7 @@ export const fontes = {
   caderno: ['Caderno de pesquisa', caderno, 'Referência original a localizar'],
   danjou: ['Pe. Joël Danjou · Relato do apostolado no Brasil', 'https://fsspx.news/en/news/apostolate-society-saint-pius-x-brazil-9207'],
   autonomia: ['FSSPX Notícias · Casa Autônoma do Brasil', 'https://fsspx.news/en/news/society-st-pius-x-establishes-autonomous-house-brazil-1-sunday-lent-16233'],
+  'sede-aruja': ['FSSPX Notícias · Retrospectiva do apostolado no Brasil', 'https://fsspx.de/de/news/fuenfzehn-patres-und-ein-ordensbruder-das-apostolat-der-bruderschaft-brasilien-46282'],
   '2020-12': ['Boletim de dezembro de 2020', 'https://domantonio.fsspx.com.br/boletim-mensal-do-priorado-padre-anchieta-dezembro-2020/'],
   '2021-05': ['Boletim de maio de 2021 · p. 3', 'https://domantonio.fsspx.com.br/wp-content/uploads/2021/05/boletim-maio-2021-3-724x1024.jpg'],
   '2022-03': ['Boletim de março de 2022 · página da edição', 'https://domantonio.fsspx.com.br/boletim-mensal-do-priorado-padre-anchieta-marco-2022/', 'Dados do caderno. Anexos indisponíveis na conferência.'],
@@ -51,10 +52,10 @@ function local(nome, uf, lat, lng, perfil = {}) {
 }
 
 export const locais = {
-  santa: local('Santa Maria', 'RS', -29.6868, -53.8149, { casa: 'Priorado Imaculado Coração de Maria', rotulo: 'left' }),
-  sp: local('São Paulo', 'SP', -23.5329, -46.6395, { casa: 'Priorado Padre Anchieta', rotulo: 'bottom' }),
+  santa: local('Santa Maria', 'RS', -29.6868, -53.8149, { casa: 'Priorado Imaculado Coração de Maria', rotulo: 'right' }),
+  sp: local('São Paulo', 'SP', -23.5329, -46.6395, { casa: 'Priorado Padre Anchieta', rotulo: 'left' }),
   aruja: local('Arujá', 'SP', -23.3965, -46.32, { casa: 'Casa Dom Vital', rotulo: 'right' }),
-  arraial: local('Arraial Novo', 'RJ', -21.1331, -41.6779, { casa: 'Priorado São Sebastião', municipio: 'Bom Jesus do Itabapoana', rotulo: 'right' }),
+  arraial: local('Arraial Novo', 'RJ', -21.1331, -41.6779, { casa: 'Priorado São Sebastião', municipio: 'Bom Jesus do Itabapoana', rotulo: 'top' }),
 };
 
 export const tipos = {
@@ -69,7 +70,7 @@ function marco(id, data, tipo, lugares, padres, titulo, texto, referencias, extr
 }
 
 function equipe(data, lugar, padres, texto) {
-  marco(`equipe-${data}-${lugar}`, data, 'casa', [lugar], padres, locais[lugar].casa, texto, [data]);
+  marco(`equipe-${data}-${lugar}`, data, 'casa', [lugar], padres, locais[lugar].casa, texto, [data], { residencia: lugar });
 }
 
 marco('lambilliotte-santa-maria', '1999-10', 'movimento', ['santa'], ['lambilliotte'], 'Primeira nomeação para Santa Maria',
@@ -91,14 +92,18 @@ marco('aureo-santa', '2013', 'movimento', ['santa'], ['aureo'], 'Primeira nomea�
 marco('priorado-sao-sebastiao', '2014', 'casa', ['arraial'], [], 'Fundação do Priorado São Sebastião',
   'O terceiro priorado brasileiro abriu em Arraial Novo, na região de Calheiros, município de Bom Jesus do Itabapoana.', ['autonomia'], { destaque: true });
 marco('aureo-arraial', null, 'casa', ['arraial'], ['aureo'], 'Pe. Áureo no Priorado São Sebastião',
-  'O caderno registra o Pe. Áureo como prior, com datas de início e fim a estabelecer.', ['caderno']);
+  'O caderno registra o Pe. Áureo como prior, com datas de início e fim a estabelecer.', ['caderno'], { residencia: 'arraial' });
 marco('montagut-prior', '2016-12', 'casa', ['sp'], ['montagut'], 'Pe. Montagut, prior em São Paulo',
   'O Pe. Juan María de Montagut figura como prior em dezembro de 2016. O comunicado de 2017 também o identifica nessa função.', ['caderno', 'autonomia']);
 marco('casa-autonoma', '2017-03-19', 'casa', ['sp'], ['montagut'], 'Equipe paulista na criação da Casa Autônoma',
   'O comunicado registra quatro residentes no priorado de São Paulo. Ele identifica o Pe. Juan María de Montagut como prior e anuncia sua nomeação para dirigir a Casa Autônoma do Brasil.',
   ['autonomia'], { destaque: true });
 marco('mouroux-prior-2020', '2020-12', 'casa', ['sp'], ['mouroux'], 'Pe. Mouroux como prior em São Paulo',
-  'A edição mais antiga localizada no arquivo de boletins paulistas identifica o Pe. Jean-François Mouroux como prior.', ['2020-12', 'caderno']);
+  'O boletim de dezembro identifica o Pe. Jean-François Mouroux como prior. A composição completa de dezembro ainda precisa ser recuperada.', ['2020-12', 'caderno'],
+  { residencia: 'sp', destaque: true });
+marco('sede-aruja-2020', '2020', 'casa', ['aruja'], [], 'Sede da Casa Autônoma transferida para Arujá',
+  'A retrospectiva da Fraternidade situa a transferência da sede para a Casa Dom Vital em 2020. A primeira lista nominal localizada para Arujá é de maio de 2021.', ['sede-aruja', '2021-05'],
+  { destaque: true });
 equipe('2021-05', 'sp', ['mouroux', 'herrera', 'fabio', 'fernando', 'joao'],
   'Cinco sacerdotes no Priorado Padre Anchieta, sob o Pe. Mouroux. O Pe. João Maria já aparece nesta edição.');
 equipe('2021-05', 'aruja', ['montagut', 'maret', 'olivieri'],
@@ -115,7 +120,7 @@ marco('saidas-2023', '2023-01', 'movimento', ['sp'], ['fabio', 'marcelo'], 'Anú
   'O boletim anuncia o destino do Pe. Fábio Calixto para a Espanha e o do Pe. Marcelo Oliveira Jiménez para a Argentina. O mês da saída efetiva segue em aberto.', ['2023-01'], { destaque: true });
 marco('maret-arraial', '2023-03', 'movimento', ['arraial', 'aruja'], ['maret'], 'Pe. Daniel Maret, de Arujá para Arraial Novo',
   'O boletim de março registra sua nomeação para o Priorado São Sebastião, após a passagem pela Casa Dom Vital.', ['2023-03', '2023-01'],
-  { destaque: true, ligacoes: [['aruja', 'arraial']] });
+  { destaque: true, ligacoes: [['aruja', 'arraial']], residencia: 'arraial' });
 marco('raphael-sp', '2023-03', 'movimento', ['sp'], ['raphael'], 'Pe. Raphael Diniz nomeado para São Paulo',
   'A edição registra a nomeação para o Priorado Padre Anchieta e já o lista na comunidade.', ['2023-03']);
 equipe('2023-03', 'sp', ['mouroux', 'herrera', 'fernando', 'raphael', 'cormack'],
@@ -133,15 +138,15 @@ equipe('2025-07', 'sp', ['mouroux', 'fernando', 'denis', 'raphael', 'cormack'],
 equipe('2025-07', 'aruja', ['montagut', 'santiago', 'herrera', 'olivieri', 'reinaldo'],
   'A lista de julho registra cinco sacerdotes na Casa Dom Vital. As datas exatas das mudanças dos padres Herrera e Reinaldo seguem em aberto.');
 marco('joao-retorno', '2026-02', 'movimento', ['sp'], ['joao'], 'Retorno do Pe. João Maria ao priorado paulista',
-  'O boletim de fevereiro registra sua residência no Priorado Padre Anchieta, em São Paulo.', ['2026-02']);
+  'O boletim de fevereiro registra sua residência no Priorado Padre Anchieta, em São Paulo.', ['2026-02'], { residencia: 'sp' });
 marco('canepa-aruja-maio', '2026-05', 'casa', ['aruja'], ['canepa'], 'Pe. Canepa na Casa Dom Vital',
-  'O Pe. Francisco José Canepa Muskett figura na composição de Arujá em maio.', ['2026-05']);
+  'O Pe. Francisco José Canepa Muskett figura na composição de Arujá em maio.', ['2026-05'], { residencia: 'aruja' });
 marco('mouroux-franca', '2026-06', 'movimento', ['sp'], ['mouroux'], 'Nomeação do Pe. Mouroux para a França',
   'A partida do Brasil foi anunciada para o fim de junho. O destino específico na França ainda precisa ser estabelecido.', ['2026-06']);
 marco('joao-prior', '2026-07', 'movimento', ['sp'], ['joao', 'mouroux'], 'Pe. João Maria sucede o Pe. Mouroux',
   'O boletim de julho noticia a sucessão no Priorado Padre Anchieta. A edição de dezembro identifica o Pe. João Maria como prior.', ['2026-07', '2026-12'], { destaque: true });
 marco('canepa-aruja-agosto', '2026-08', 'casa', ['aruja'], ['canepa'], 'Novo registro do Pe. Canepa em Arujá',
-  'O Pe. Canepa ainda integra a lista da Casa Dom Vital em agosto.', ['2026-08']);
+  'O Pe. Canepa ainda integra a lista da Casa Dom Vital em agosto.', ['2026-08'], { residencia: 'aruja' });
 equipe('2026-12', 'sp', ['joao', 'fernando', 'denis', 'raphael', 'cormack', 'canepa'],
   'Seis sacerdotes aparecem no Priorado Padre Anchieta, sob o Pe. João Maria. O Pe. Canepa aparece agora na equipe paulista.');
 equipe('2026-12', 'aruja', ['montagut', 'santiago', 'herrera', 'olivieri', 'reinaldo', 'vincent'],

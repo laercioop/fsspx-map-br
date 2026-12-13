@@ -1,8 +1,7 @@
 import { fontes, locais, pessoas, registros, tipos } from './dados.js';
 
-const primeiroAno = 1999;
+const primeiroAno = 2020;
 const ultimoAno = 2026;
-const limitesBrasil = [[-34.1, -74.6], [5.8, -33.8]];
 const reducaoMovimento = matchMedia('(prefers-reduced-motion: reduce)');
 const telaCompacta = matchMedia('(max-width: 720px), (max-height: 510px) and (pointer: coarse)');
 const lerData = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
@@ -17,15 +16,18 @@ const ui = Object.fromEntries([
 ].map(id => [id, document.getElementById(id)]));
 const atlas = ui.mapa.closest('.atlas');
 
-const estado = { periodo: null, local: null, realce: null, todos: false, timer: null };
+const estado = { periodo: primeiroAno, local: null, realce: null, todos: false, timer: null };
 const marcadores = new Map();
-const ordenados = [...registros].sort((a, b) => chaveCronologica(a).localeCompare(chaveCronologica(b)));
+const ordenados = registros
+  .filter(registro => !registro.data || Number(registro.data.slice(0, 4)) >= primeiroAno)
+  .sort((a, b) => chaveCronologica(a).localeCompare(chaveCronologica(b)));
 let filtrados = ordenados;
 let visiveis = ordenados;
 let anos = [];
 
 const mapa = L.map(ui.mapa, {
   zoomControl: false,
+  attributionControl: false,
   minZoom: 2,
   maxZoom: 10,
   zoomSnap: .25,
@@ -34,22 +36,8 @@ const mapa = L.map(ui.mapa, {
   maxBoundsViscosity: .8,
   zoomAnimation: !reducaoMovimento.matches,
 });
-mapa.attributionControl.setPrefix(false);
-mapa.attributionControl.addAttribution('<a href="https://leafletjs.com/">Leaflet</a>');
 const nomesGeograficos = L.layerGroup().addTo(mapa);
 const ligacoes = L.layerGroup().addTo(mapa);
-const pontos = L.markerClusterGroup({
-  maxClusterRadius: zoom => zoom < 5 ? 29 : 22,
-  showCoverageOnHover: false,
-  spiderfyOnMaxZoom: true,
-  animate: !reducaoMovimento.matches,
-  iconCreateFunction(cluster) {
-    const total = cluster.getChildCount();
-    const casas = cluster.getAllChildMarkers().map(marcador => marcador.options.title);
-    cluster.options.title = `${casas.join(' · ')}. Ampliar para explorar.`;
-    return L.divIcon({ html: `<div>${total}</div>`, className: 'marker-cluster', iconSize: [29, 29] });
-  },
-}).addTo(mapa);
 
 function fazerElemento(tag, classe, texto) {
   const elemento = document.createElement(tag);
@@ -165,14 +153,16 @@ function renderizar() {
 }
 
 function adicionarMarcadores() {
-  for (const ano of [1999, 2005, 2011, 2017, 2022, 2026]) {
+  for (let ano = primeiroAno; ano <= ultimoAno; ano += 1) {
     const rotulo = fazerElemento('span', ano !== primeiroAno && ano !== ultimoAno ? 'intermediario' : '', ano);
     rotulo.style.left = `${((ano - primeiroAno) / (ultimoAno - primeiroAno)) * 100}%`;
     ui['rotulos-anos'].append(rotulo);
   }
 
-  for (const [id, pessoa] of Object.entries(pessoas).sort((a, b) => a[1].nome.localeCompare(b[1].nome, 'pt-BR'))) {
-    ui.padre.add(new Option(pessoa.nome, id));
+  const ids = [...new Set(ordenados.flatMap(registro => registro.padres))];
+  ids.sort((a, b) => pessoas[a].nome.localeCompare(pessoas[b].nome, 'pt-BR'));
+  for (const id of ids) {
+    ui.padre.add(new Option(pessoas[id].nome, id));
   }
 
   for (const [id, tipo] of Object.entries(tipos)) {
@@ -186,45 +176,92 @@ function marcarRealce() {
     if (!icone) continue;
     icone.classList.toggle('ativo', estado.realce === id);
     icone.classList.toggle('inativo', Boolean(estado.local && estado.local !== id));
+    marcador.getTooltip().getElement()?.classList.toggle('equipe-ativa', estado.realce === id);
   }
 }
 
-function atualizarPontos() {
-  pontos.clearLayers();
-  marcadores.clear();
+function abrirCasa(id) {
+  parar();
+  estado.local = id;
+  estado.realce = id;
+  atualizarPainel();
+  marcarRealce();
+  mostrarRegistros(true);
+}
 
-  for (const id of new Set(visiveis.flatMap(registro => registro.lugares))) {
-    const local = locais[id];
+function fichaDaCasa(id, marcador) {
+  const ficha = fazerElemento('div', 'ficha-casa');
+  const titulo = fazerElemento('button', 'ficha-titulo', locais[id].nome);
+  titulo.type = 'button';
+  titulo.title = locais[id].casa;
+  titulo.addEventListener('click', () => abrirCasa(id));
+  ficha.append(titulo);
+  L.DomEvent.disableClickPropagation(ficha);
+
+  const registro = ordenados.findLast(item => {
+    if (item.residencia !== id) return false;
+    if (estado.periodo === 'sem-data') return !item.data;
+    return estado.periodo === null ? Boolean(item.data) : existeNoAno(item, estado.periodo);
+  });
+  if (!registro) {
+    ficha.append(fazerElemento('p', 'ficha-nota', 'Equipe a confirmar'));
+    return ficha;
+  }
+
+  const nomes = registro.padres.map(padre => pessoas[padre].nome);
+  ficha.append(fazerElemento('p', 'ficha-nota', nomeData(registro)));
+  const lista = fazerElemento('ul');
+  lista.append(...nomes.slice(0, 2).map(nome => fazerElemento('li', '', nome)));
+  ficha.append(lista);
+  if (nomes.length > 2) {
+    const extras = fazerElemento('details', 'ficha-extras');
+    const abrir = fazerElemento('summary', '', `Mais ${nomes.length - 2}`);
+    const resto = fazerElemento('ul');
+    resto.append(...nomes.slice(2).map(nome => fazerElemento('li', '', nome)));
+    extras.append(abrir, resto);
+    extras.addEventListener('toggle', () => {
+      const etiqueta = marcador.getTooltip();
+      if (etiqueta.isOpen()) etiqueta.setLatLng(marcador.getLatLng());
+    });
+    extras.addEventListener('click', parar);
+    ficha.append(extras);
+  }
+  return ficha;
+}
+
+function montarPontos() {
+  for (const [id, local] of Object.entries(locais)) {
     const icon = L.divIcon({
       html: '<span aria-hidden="true"></span>',
       className: 'ponto',
       iconSize: [24, 24],
     });
     const title = nomeLocal(id);
-    const marcador = L.marker(coordenadas(id), { icon, title, alt: title, riseOnHover: true });
-    marcador.bindTooltip(local.nome, {
-      className: 'etiqueta-mapa local',
+    const marcador = L.marker(coordenadas(id), { icon, title, alt: title, riseOnHover: true }).addTo(mapa);
+    const offsets = { left: [-8, 0], right: [8, 0], top: [0, -8] };
+    const etiqueta = L.tooltip({
+      className: 'etiqueta-mapa equipe-mapa',
       direction: local.rotulo,
-      offset: [0, 4],
+      offset: offsets[local.rotulo],
       permanent: true,
+      interactive: true,
+      opacity: 1,
     });
-    marcador.on('click', () => {
-      parar();
-      estado.local = id;
-      estado.realce = id;
-      atualizarPainel();
-      marcarRealce();
-      mostrarRegistros(true);
+    etiqueta.on('add', () => {
+      etiqueta.getElement().setAttribute('role', 'group');
+      etiqueta.getElement().setAttribute('aria-label', `Equipe de ${title}`);
     });
-    marcador.on('add', () => {
-      const icone = marcador.getElement();
-      icone?.setAttribute('aria-label', title);
-      icone?.classList.toggle('ativo', estado.realce === id);
-      icone?.classList.toggle('inativo', Boolean(estado.local && estado.local !== id));
-    });
+    marcador.bindTooltip(etiqueta.setContent(fichaDaCasa(id, marcador)));
+    marcador.on('click', () => abrirCasa(id));
     marcadores.set(id, marcador);
   }
-  pontos.addLayers([...marcadores.values()]);
+}
+
+function atualizarPontos() {
+  for (const [id, marcador] of marcadores) {
+    marcador.setTooltipContent(fichaDaCasa(id, marcador));
+  }
+  marcarRealce();
   atualizarLigacoes();
 }
 
@@ -244,10 +281,12 @@ function atualizarLigacoes() {
   }
 }
 
-function enquadrarBrasil() {
-  mapa.fitBounds(limitesBrasil, {
-    paddingTopLeft: [20, 18],
-    paddingBottomRight: [20, ui.cronologia.offsetHeight + 18],
+function enquadrarCasas() {
+  const compacto = telaCompacta.matches;
+  mapa.fitBounds(Object.keys(locais).map(coordenadas), {
+    paddingTopLeft: [compacto ? 66 : 155, 90],
+    paddingBottomRight: [compacto ? 92 : 155, ui.cronologia.offsetHeight + 58],
+    maxZoom: 6,
     animate: false,
   });
 }
@@ -274,7 +313,6 @@ function verNoMapa(registro) {
       paddingBottomRight: [0, ui.cronologia.offsetHeight],
       maxZoom: Math.max(7, mapa.getZoom()),
     });
-    pontos.zoomToShowLayer(marcador, () => marcador.openTooltip());
   }
   ui.mapa.focus({ preventScroll: true });
 }
@@ -449,7 +487,10 @@ function ativarEventos() {
     if (evento.key === 'Escape') mostrarRegistros(false);
   });
   ui['alternar-tempo'].addEventListener('click', () => mostrarDetalhesTempo(ui['detalhes-tempo'].hidden));
-  telaCompacta.addEventListener('change', () => mostrarDetalhesTempo(!telaCompacta.matches));
+  telaCompacta.addEventListener('change', () => {
+    mostrarDetalhesTempo(!telaCompacta.matches);
+    enquadrarCasas();
+  });
   new ResizeObserver(() => {
     atlas.style.setProperty('--altura-tempo', `${ui.cronologia.offsetHeight}px`);
   }).observe(ui.cronologia);
@@ -483,7 +524,7 @@ function ativarEventos() {
   ui.ligacoes.addEventListener('change', atualizarLigacoes);
   ui.ampliar.addEventListener('click', () => mapa.zoomIn());
   ui.reduzir.addEventListener('click', () => mapa.zoomOut());
-  ui.reenquadrar.addEventListener('click', enquadrarBrasil);
+  ui.reenquadrar.addEventListener('click', enquadrarCasas);
   mapa.on('dragstart', parar);
   mapa.on('zoomend', () => {
     ui.ampliar.disabled = mapa.getZoom() >= mapa.getMaxZoom();
@@ -515,7 +556,7 @@ function ativarEventos() {
     botao.addEventListener('click', () => {
       parar();
       selecionarPeriodo(periodo);
-      if (periodo === null) enquadrarBrasil();
+      if (periodo === null) enquadrarCasas();
     });
   }
   for (const [botao, direcao] of [[ui.anterior, -1], [ui.proximo, 1]]) {
@@ -570,12 +611,12 @@ function atualizarNomesGeograficos() {
 
 async function carregarCartografia() {
   const resultados = await Promise.allSettled([
-    ['americas', { color: '#ababab', fillColor: '#efefef' }, '<a href="https://www.naturalearthdata.com/">Natural Earth</a>'],
-    ['brasil', { color: '#ababab', fillColor: '#fff' }, '<a href="https://www.ibge.gov.br/geociencias/organizacao-do-territorio/malhas-territoriais/15774-malhas.html">IBGE</a>'],
-  ].map(async ([arquivo, estilo, credito]) => {
+    ['americas', { color: '#ababab', fillColor: '#efefef' }],
+    ['brasil', { color: '#ababab', fillColor: '#fff' }],
+  ].map(async ([arquivo, estilo]) => {
     const resposta = await fetch(`./assets/${arquivo}.geojson`);
     if (!resposta.ok) throw new Error(arquivo);
-    return { geometrias: await resposta.json(), estilo, credito };
+    return { geometrias: await resposta.json(), estilo };
   }));
 
   for (const resultado of resultados) {
@@ -584,9 +625,8 @@ async function carregarCartografia() {
       ui['aviso-mapa'].textContent = 'Parte da cartografia ficou indisponível. Recarregue para tentar novamente. Os registros continuam acessíveis.';
       continue;
     }
-    const { geometrias, estilo, credito } = resultado.value;
+    const { geometrias, estilo } = resultado.value;
     L.geoJSON(geometrias, { style: { ...estilo, weight: .85, fillOpacity: 1, interactive: false } }).addTo(mapa);
-    mapa.attributionControl.addAttribution(credito);
   }
   const grade = { color: '#ababab', weight: .7, opacity: .36, dashArray: '2 6', interactive: false };
   for (let lat = -50; lat <= 20; lat += 10) {
@@ -608,10 +648,11 @@ for (const registro of registros) {
 }
 
 adicionarMarcadores();
-ui['links-fontes'].append(...fonteLista(['caderno', 'danjou', 'autonomia', 'arquivo'], false));
+ui['links-fontes'].append(...fonteLista(['caderno', '2020-12', 'sede-aruja', 'arquivo'], false));
 ativarEventos();
 mostrarDetalhesTempo(!telaCompacta.matches);
+montarPontos();
 atualizarBusca();
-enquadrarBrasil();
+enquadrarCasas();
 atualizarNomesGeograficos();
 carregarCartografia();
